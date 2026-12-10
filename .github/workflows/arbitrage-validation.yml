@@ -1,0 +1,24 @@
+name: EdgeX Arbitrage Validation
+
+on:
+  push:
+    branches: [main, "feature/edgex-arbitrage-foundation"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  engine-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --experimental-default-type=module --check server/api/arbitrage-engine.js
+          node --experimental-default-type=module --check server/api/arbitrage-connectors.js
+          node --experimental-default-type=module --check server/api/arbitrage.js
+          node --experimental-default-type=module --check api/index.js
+      - name: Run arbitrage engine tests
+        run: node --experimental-default-type=module scripts/test-arbitrage-engine.mjs
