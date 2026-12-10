@@ -149,6 +149,65 @@ async function recordIngestionRun(run) {
   if (!response.ok) throw new Error('Could not record ingestion run');
 }
 
+
+function normalizePortfolioRecord(kind, row) {
+  const metadata = safeMetadata(row.metadata);
+  if (kind === 'accounts') return {
+    venue_key: requiredText(row.venueKey, 'venueKey'),
+    account_label: String(row.accountLabel || 'primary'),
+    currency: requiredText(row.currency, 'currency').toUpperCase(),
+    available_balance: optionalNumber(row.availableBalance ?? 0, 'availableBalance'),
+    reserved_balance: optionalNumber(row.reservedBalance ?? 0, 'reservedBalance'),
+    updated_at: optionalDate(row.updatedAt, 'updatedAt') || new Date().toISOString()
+  };
+  if (kind === 'allocations') return {
+    idempotency_key: requiredText(row.idempotencyKey, 'idempotencyKey'),
+    account_id: requiredText(row.accountId, 'accountId'),
+    opportunity_id: row.opportunityId || null, execution_id: row.executionId || null,
+    venue_key: requiredText(row.venueKey, 'venueKey'),
+    currency: requiredText(row.currency, 'currency').toUpperCase(),
+    amount: optionalNumber(row.amount, 'amount'),
+    status: String(row.status || 'reserved'),
+    reserved_at: optionalDate(row.reservedAt, 'reservedAt') || new Date().toISOString(),
+    released_at: optionalDate(row.releasedAt, 'releasedAt'), metadata
+  };
+  if (kind === 'ledger') return {
+    idempotency_key: requiredText(row.idempotencyKey, 'idempotencyKey'),
+    account_id: requiredText(row.accountId, 'accountId'),
+    entry_type: requiredText(row.entryType, 'entryType'),
+    amount: optionalNumber(row.amount, 'amount'),
+    balance_after: optionalNumber(row.balanceAfter, 'balanceAfter'),
+    currency: requiredText(row.currency, 'currency').toUpperCase(),
+    opportunity_id: row.opportunityId || null, execution_id: row.executionId || null,
+    external_ref: row.externalRef || null,
+    occurred_at: optionalDate(row.occurredAt, 'occurredAt') || new Date().toISOString(), metadata
+  };
+  if (kind === 'executions') return {
+    idempotency_key: requiredText(row.idempotencyKey, 'idempotencyKey'),
+    opportunity_id: row.opportunityId || null,
+    venue_key: requiredText(row.venueKey, 'venueKey'),
+    external_order_id: row.externalOrderId || null,
+    side: requiredText(row.side, 'side'), status: requiredText(row.status, 'status'),
+    requested_quantity: optionalNumber(row.requestedQuantity, 'requestedQuantity'),
+    filled_quantity: optionalNumber(row.filledQuantity ?? 0, 'filledQuantity'),
+    average_price: optionalNumber(row.averagePrice, 'averagePrice'),
+    fee_paid: optionalNumber(row.feePaid ?? 0, 'feePaid'),
+    currency: row.currency || null,
+    executed_at: optionalDate(row.executedAt, 'executedAt'), payload: metadata
+  };
+  if (kind === 'settlements') return {
+    idempotency_key: requiredText(row.idempotencyKey, 'idempotencyKey'),
+    execution_id: requiredText(row.executionId, 'executionId'),
+    gross_pnl: optionalNumber(row.grossPnl ?? 0, 'grossPnl'),
+    fees: optionalNumber(row.fees ?? 0, 'fees'),
+    net_pnl: optionalNumber(row.netPnl ?? 0, 'netPnl'),
+    currency: row.currency || null, outcome: row.outcome || null,
+    settled_at: optionalDate(row.settledAt, 'settledAt') || new Date().toISOString(),
+    payload: metadata
+  };
+  throw new Error('Unknown portfolio record kind');
+}
+
 function normalizeOrderBook(row) {
   const venueKey = String(row.venue || '').trim().toLowerCase();
   const instrumentKey = String(row.instrument || '').trim().toUpperCase();
@@ -199,6 +258,30 @@ export default async function handler(req, res) {
     if (action === 'forex') return json(res, 200, calculateForexTriangularArbitrage(body));
     if (action === 'events') return json(res, 200, calculateBinaryEventArbitrage(body));
 
+
+    if (action === 'portfolio') {
+      if (!authorized(req)) return json(res, 401, { error: 'Valid ingestion token required' });
+      if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        return json(res, 503, { error: 'Supabase persistence is not configured' });
+      }
+      const kind = String(body.kind || '').toLowerCase();
+      const configs = {
+        accounts: ['capital_accounts', 'venue_key,account_label,currency'],
+        allocations: ['capital_allocations', 'idempotency_key'],
+        ledger: ['capital_ledger_entries', 'account_id,idempotency_key'],
+        executions: ['executions', 'idempotency_key'],
+        settlements: ['settlements', 'idempotency_key']
+      };
+      if (!configs[kind]) return json(res, 400, { error: 'kind must be accounts, allocations, ledger, executions or settlements' });
+      if (!Array.isArray(body.records) || body.records.length < 1 || body.records.length > 500) {
+        return json(res, 400, { error: 'Provide between 1 and 500 portfolio records' });
+      }
+      const rows = body.records.map(row => normalizePortfolioRecord(kind, row));
+      const [table, conflict] = configs[kind];
+      const result = await supabaseUpsert(table, rows, conflict);
+      return json(res, result.persisted ? 201 : 503, { kind, ...result });
+    }
+
     if (action === 'historical') {
       if (!authorized(req)) return json(res, 401, { error: 'Valid ingestion token required' });
       if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -243,7 +326,7 @@ export default async function handler(req, res) {
       const result = action === 'snapshots' ? await persistSnapshots(rows) : await persistOrderBooks(rows);
       return json(res, result.persisted ? 201 : 503, result);
     }
-    return json(res, 400, { error: 'Unknown action', supported: ['sportsbook', 'crypto', 'forex', 'events', 'movement', 'snapshots', 'orderbooks', 'historical'] });
+    return json(res, 400, { error: 'Unknown action', supported: ['sportsbook', 'crypto', 'forex', 'events', 'movement', 'snapshots', 'orderbooks', 'historical', 'portfolio'] });
   } catch (error) {
     return json(res, 400, { error: error.message || 'Invalid request' });
   }
