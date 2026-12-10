@@ -78,10 +78,10 @@ button:disabled{opacity:.5;cursor:wait}
         <div class="field"><label for="crypto-transfer">Other costs (quote currency)</label><input id="crypto-transfer" type="number" min="0" step="any" value="0"></div>
         <div class="field"><label for="buy-venue">Buy venue</label><input id="buy-venue" value="coinbase"></div>
         <div class="field"><label for="buy-symbol">Buy instrument</label><input id="buy-symbol" value="BTC-USD"></div>
-        <div class="field"><label for="buy-fee">Buy fee rate (%)</label><input id="buy-fee" type="number" min="0" max="99.99" step="any" value="0.1"></div>
+        <div class="field"><label for="buy-fee">Buy fee rate (%)</label><input id="buy-fee" type="number" min="0" max="99.99" step="any" placeholder="Enter taker fee" required></div>
         <div class="field"><label for="sell-venue">Sell venue</label><input id="sell-venue" value="kraken"></div>
         <div class="field"><label for="sell-symbol">Sell instrument</label><input id="sell-symbol" value="XBTUSD"></div>
-        <div class="field"><label for="sell-fee">Sell fee rate (%)</label><input id="sell-fee" type="number" min="0" max="99.99" step="any" value="0.1"></div>
+        <div class="field"><label for="sell-fee">Sell fee rate (%)</label><input id="sell-fee" type="number" min="0" max="99.99" step="any" placeholder="Enter taker fee" required></div>
         <div class="field full"><button id="load-books" type="button" style="margin-top:0;background:#1b2b34;color:var(--arb-blue);border:1px solid rgba(0,184,212,.25)">Fetch live public order books ↻</button></div>
         <div class="field full"><label for="buy-asks">Buy venue asks — JSON [price, quantity] per level</label><textarea id="buy-asks" placeholder="Load public order books or paste [[price, quantity], …]"></textarea></div>
         <div class="field full"><label for="sell-bids">Sell venue bids — JSON [price, quantity] per level</label><textarea id="sell-bids" placeholder="[[90450, 0.01], [90420, 0.02]]"></textarea></div>
@@ -148,7 +148,7 @@ $('load-books').addEventListener('click', async () => {
 $('crypto-run').addEventListener('click', async () => {
   const button = $('crypto-run'); button.disabled = true; button.textContent = 'Calculating…';
   try {
-    const asks = JSON.parse($('buy-asks').value), bids = JSON.parse($('sell-bids').value);
+    if (!$('buy-fee').value.trim() || !$('sell-fee').value.trim()) throw new Error('Enter the actual taker fee for both exchange accounts');\n    const asks = JSON.parse($('buy-asks').value), bids = JSON.parse($('sell-bids').value);
     showResult('crypto-result', await api('crypto', {
       baseAsset:'BTC',quoteAsset:'USD',quantity:$('crypto-qty').value ? Number($('crypto-qty').value) : undefined,
       transferCost:Number($('crypto-transfer').value || 0),
