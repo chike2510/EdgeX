@@ -162,3 +162,78 @@ export function analyzePriceMovement(input = {}) {
     warnings: ['Movement describes the supplied observation window only; it does not predict the next move.']
   };
 }
+
+/** Three-leg FX conversion cycle using executable bid/ask quotes. */
+export function calculateForexTriangularArbitrage(input = {}) {
+  const startCurrency = String(input.startCurrency || '').trim().toUpperCase();
+  const startAmount = positive(input.startAmount, 'startAmount');
+  if (!/^[A-Z]{3,8}$/.test(startCurrency)) throw new Error('A valid starting currency is required');
+  if (!Array.isArray(input.legs) || input.legs.length !== 3) throw new Error('Exactly three FX legs are required');
+  let currency = startCurrency, amount = startAmount;
+  const legs = [];
+  for (let index = 0; index < input.legs.length; index++) {
+    const leg = input.legs[index];
+    const base = String(leg.base || '').toUpperCase();
+    const quote = String(leg.quote || '').toUpperCase();
+    const bid = positive(leg.bid, 'FX bid');
+    const ask = positive(leg.ask, 'FX ask');
+    const feeRate = clampRate(leg.feeRate, 'FX feeRate');
+    const fixedFee = Math.max(0, number(leg.fixedFee ?? 0, 'FX fixedFee'));
+    if (base === quote) throw new Error('FX base and quote currencies must differ');
+    let grossOutput, executableRate, direction;
+    if (currency === base) {
+      grossOutput = amount * bid;
+      executableRate = bid;
+      direction = 'SELL_BASE_AT_BID';
+      currency = quote;
+    } else if (currency === quote) {
+      grossOutput = amount / ask;
+      executableRate = 1 / ask;
+      direction = 'BUY_BASE_AT_ASK';
+      currency = base;
+    } else {
+      throw new Error(`FX leg ${index + 1} does not connect to the previous currency`);
+    }
+    const fee = grossOutput * feeRate + fixedFee;
+    const output = grossOutput - fee;
+    if (output <= 0) throw new Error('FX fees exceed the converted amount');
+    legs.push({ pair: base + '/' + quote, direction, executableRate, inputAmount: amount, grossOutput, fee, outputAmount: output, outputCurrency: currency });
+    amount = output;
+  }
+  const closedCycle = currency === startCurrency;
+  const profit = amount - startAmount;
+  return {
+    type: 'forex_triangular', status: !closedCycle ? 'INVALID_CYCLE' : profit > 0 ? 'NET_POSITIVE' : 'NO_ARBITRAGE',
+    startCurrency, startAmount, endCurrency: currency, finalAmount: closedCycle ? amount : null,
+    netProfit: closedCycle ? profit : null, netRoi: closedCycle ? profit / startAmount : null,
+    closedCycle, legs,
+    warnings: ['Uses supplied executable bid/ask quotes. Reference-rate or mid-price data is not sufficient.', 'Broker latency, quote size, slippage, financing and execution/credit risk are not included.']
+  };
+}
+
+/** Binary YES/NO complement arb; contract equivalence must be explicitly confirmed. */
+export function calculateBinaryEventArbitrage(input = {}) {
+  const quantity = positive(input.quantity, 'quantity');
+  const yesAsk = positive(input.yesAsk, 'yesAsk');
+  const noAsk = positive(input.noAsk, 'noAsk');
+  const payoutPerContract = positive(input.payoutPerContract ?? 1, 'payoutPerContract');
+  const yesFeeRate = clampRate(input.yesFeeRate, 'yesFeeRate');
+  const noFeeRate = clampRate(input.noFeeRate, 'noFeeRate');
+  const yesFixedFee = Math.max(0, number(input.yesFixedFee ?? 0, 'yesFixedFee'));
+  const noFixedFee = Math.max(0, number(input.noFixedFee ?? 0, 'noFixedFee'));
+  const yesCost = quantity * yesAsk * (1 + yesFeeRate) + yesFixedFee;
+  const noCost = quantity * noAsk * (1 + noFeeRate) + noFixedFee;
+  const totalCost = yesCost + noCost;
+  const payout = quantity * payoutPerContract;
+  const profit = payout - totalCost;
+  const matched = input.contractMatchConfirmed === true;
+  return {
+    type: 'binary_event', status: !matched ? 'UNVERIFIED_CONTRACTS' : profit > 0 ? 'NET_POSITIVE' : 'NO_ARBITRAGE',
+    quantity, yesAsk, noAsk, yesCost, noCost, totalCost,
+    guaranteedPayout: matched ? payout : null,
+    netProfit: matched ? profit : null,
+    netRoi: matched && totalCost > 0 ? profit / totalCost : null,
+    contractMatchConfirmed: matched,
+    warnings: ['YES and NO contracts must have identical event definitions, resolution source, deadline, and settlement rules.', 'Order-book depth, fees, partial fills and platform/counterparty risk must be verified.']
+  };
+}
