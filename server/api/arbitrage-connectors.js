@@ -18,6 +18,9 @@ export async function fetchPublicOrderBook(venue, instrument, depth = 100) {
   const symbol = String(instrument || '').toUpperCase().trim();
   const allowedDepth = [5, 10, 20, 50, 100, 500, 1000];
   const limit = allowedDepth.includes(Number(depth)) ? Number(depth) : 100;
+  const cacheKey = key + ':' + symbol + ':' + limit;
+  const cached = cache.get(cacheKey);
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) return { ...cached.value, cacheHit: true };
   if (!symbol || !/^[A-Z0-9-]{3,24}$/.test(symbol)) throw new Error('Invalid instrument symbol');
 
   let payload, bids, asks, timestamp = new Date().toISOString(), normalizedSymbol = symbol;
@@ -51,13 +54,15 @@ export async function fetchPublicOrderBook(venue, instrument, depth = 100) {
     throw new Error('Supported public order-book venues: binance, coinbase, kraken');
   }
   if (!bids.length || !asks.length) throw new Error('Exchange returned an empty or unsupported order book');
-  return {
+  const result = {
     venue: key, instrument: normalizedSymbol, timestamp, fetchedAt: new Date().toISOString(),
     bids: bids.sort((a,b) => b.price-a.price).slice(0, limit),
     asks: asks.sort((a,b) => a.price-b.price).slice(0, limit),
     bestBid: bids.reduce((best, x) => Math.max(best, x.price), 0),
     bestAsk: asks.reduce((best, x) => Math.min(best, x.price), Infinity),
     dataQuality: 'live_public_orderbook',
-    executionEnabled: false
+    executionEnabled: false, cacheHit: false
   };
+  cache.set(cacheKey, { cachedAt: Date.now(), value: result });
+  return result;
 }
