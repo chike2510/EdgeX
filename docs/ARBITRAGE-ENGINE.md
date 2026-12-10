@@ -11,6 +11,16 @@ All routes use the existing `/api/index` dispatcher.
 
 Reports whether Supabase persistence and protected ingestion are configured. It never returns secrets.
 
+### Public crypto order books
+`GET /api/arbitrage?action=orderbook&venue=coinbase&symbol=BTC-USD`
+
+Read-only public order-book adapters are available for:
+- Binance: `BTCUSDT` format.
+- Coinbase Exchange: `BTC-USD` format.
+- Kraken: `XBTUSD` format.
+
+Optional `depth` values: 5, 10, 20, 50, 100, 500 or 1000 (Kraken is capped at 500). These public endpoints require no trading API keys. The connector briefly caches reads to reduce provider load. Verify that both venue symbols represent the same underlying base/quote instrument before comparing them.
+
 ### Sportsbook arbitrage
 `POST /api/arbitrage?action=sportsbook`
 
@@ -57,6 +67,11 @@ Accepts `observations: [{price,timestamp}]`, `priceType` (set to `decimal_odds` 
 
 Requires `Authorization: Bearer $EDGEX_INGEST_TOKEN` (or `X-EdgeX-Ingest-Token`) and Supabase configuration. Batch size is 1–500. Each snapshot needs `source`, `sourceEventId`, `marketKey`, `outcomeKey` and positive `price`. Optional fields: `domain`, `priceType`, `currency`, `observedAt`, `eventStartAt`, `metadata`.
 
+### Persist order-book snapshots
+`POST /api/arbitrage?action=orderbooks`
+
+Uses the same ingestion token and Supabase configuration as price observations. Send `orderbooks: [{venue,instrument,observedAt,bids,asks,sequenceNumber,metadata}]` with 1–500 normalized books.
+
 ## Supabase setup
 
 1. Create a Supabase project.
@@ -71,8 +86,8 @@ Without Supabase configured, calculations still work; snapshot ingestion returns
 
 ## Current boundaries and next steps
 
-- This foundation performs calculations on supplied quotes; it does not connect to 20+ bookmakers yet.
-- It does not yet poll exchange order books or ingest historical sports/forex/event datasets automatically.
+- This foundation performs calculations on supplied sportsbook quotes; a 20+ bookmaker feed is not connected yet. Public read-only order books are available for Binance, Coinbase Exchange and Kraken.
+- Public order-book reads are implemented for three crypto exchanges, but scheduled collection and automatic historical backfill are not yet implemented. Historical sports, forex and event datasets still need source-specific importers.
 - Never interpret a missing statistic as zero.
 - Never call a discrepancy executable until quote freshness, event/market identity, stake limits, depth, fees and settlement rules have been validated.
 - No bet/trade execution, account login, custody or wallet signing is implemented.
