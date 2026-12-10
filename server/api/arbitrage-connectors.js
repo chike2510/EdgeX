@@ -1,6 +1,6 @@
 // Public, read-only exchange market-data adapters.
 // No API keys or trading permissions are required for these order-book endpoints.
-const timeout = 8000;
+const timeout = 8000;\nconst cache = new Map();\nconst CACHE_TTL_MS = 2500;
 async function getJson(url) {
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeout) });
   const payload = await response.json().catch(() => null);
