@@ -104,7 +104,11 @@ create table if not exists public.settlements (
   currency text, outcome text, payload jsonb not null default '{}'::jsonb
 );
 
--- Enable RLS on sensitive observations and account/ledger data. No public write policies.
+-- Enable RLS on every table. No public policies are created; server-side service role bypasses RLS.
+alter table public.venues enable row level security;
+alter table public.events enable row level security;
+alter table public.markets enable row level security;
+alter table public.fee_schedules enable row level security;
 alter table public.price_observations enable row level security;
 alter table public.orderbook_snapshots enable row level security;
 alter table public.opportunities enable row level security;
