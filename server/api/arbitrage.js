@@ -1,7 +1,9 @@
 import {
   calculateSportsbookArbitrage,
   calculateCryptoArbitrage,
-  analyzePriceMovement
+  analyzePriceMovement,
+  calculateForexTriangularArbitrage,
+  calculateBinaryEventArbitrage
 } from './arbitrage-engine.js';
 import { fetchPublicOrderBook } from './arbitrage-connectors.js';
 
@@ -92,7 +94,7 @@ export default async function handler(req, res) {
       persistenceConfigured: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY),
       ingestConfigured: Boolean(process.env.EDGEX_INGEST_TOKEN),
       executionEnabled: false,
-      supportedCalculations: ['sportsbook', 'crypto', 'movement'],
+      supportedCalculations: ['sportsbook', 'crypto', 'forex_triangular', 'binary_event', 'movement'],
       publicOrderBookVenues: ['binance', 'coinbase', 'kraken']
     });
   }
@@ -111,6 +113,8 @@ export default async function handler(req, res) {
     if (action === 'sportsbook') return json(res, 200, calculateSportsbookArbitrage(body));
     if (action === 'crypto') return json(res, 200, calculateCryptoArbitrage(body));
     if (action === 'movement') return json(res, 200, analyzePriceMovement(body));
+    if (action === 'forex') return json(res, 200, calculateForexTriangularArbitrage(body));
+    if (action === 'events') return json(res, 200, calculateBinaryEventArbitrage(body));
     if (action === 'snapshots' || action === 'orderbooks') {
       if (!authorized(req)) return json(res, 401, { error: 'Valid ingestion token required' });
       const field = action === 'snapshots' ? 'snapshots' : 'orderbooks';
@@ -122,7 +126,7 @@ export default async function handler(req, res) {
       const result = action === 'snapshots' ? await persistSnapshots(rows) : await persistOrderBooks(rows);
       return json(res, result.persisted ? 201 : 503, result);
     }
-    return json(res, 400, { error: 'Unknown action', supported: ['sportsbook', 'crypto', 'movement', 'snapshots', 'orderbooks'] });
+    return json(res, 400, { error: 'Unknown action', supported: ['sportsbook', 'crypto', 'forex', 'events', 'movement', 'snapshots', 'orderbooks'] });
   } catch (error) {
     return json(res, 400, { error: error.message || 'Invalid request' });
   }
