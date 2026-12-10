@@ -78,6 +78,12 @@ function optionalDate(value, label) {
   if (!Number.isFinite(date.getTime())) throw new Error(`${label} must be a valid date`);
   return date.toISOString();
 }
+function requiredNumber(value, label) {
+  if (value == null || value === '') throw new Error(`${label} is required`);
+  const result = Number(value);
+  if (!Number.isFinite(result)) throw new Error(`${label} must be numeric`);
+  return result;
+}
 function optionalNumber(value, label) {
   if (value == null || value === '') return null;
   const result = Number(value);
@@ -166,7 +172,7 @@ function normalizePortfolioRecord(kind, row) {
     opportunity_id: row.opportunityId || null, execution_id: row.executionId || null,
     venue_key: requiredText(row.venueKey, 'venueKey'),
     currency: requiredText(row.currency, 'currency').toUpperCase(),
-    amount: optionalNumber(row.amount, 'amount'),
+    amount: requiredNumber(row.amount, 'amount'),
     status: String(row.status || 'reserved'),
     reserved_at: optionalDate(row.reservedAt, 'reservedAt') || new Date().toISOString(),
     released_at: optionalDate(row.releasedAt, 'releasedAt'), metadata
