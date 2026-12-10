@@ -76,11 +76,14 @@ button:disabled{opacity:.5;cursor:wait}
       <div class="fields">
         <div class="field"><label for="crypto-qty">Base quantity</label><input id="crypto-qty" type="number" min="0" step="any" placeholder="0.02"></div>
         <div class="field"><label for="crypto-transfer">Other costs (quote currency)</label><input id="crypto-transfer" type="number" min="0" step="any" value="0"></div>
-        <div class="field"><label for="buy-venue">Buy venue</label><input id="buy-venue" placeholder="Exchange A"></div>
+        <div class="field"><label for="buy-venue">Buy venue</label><input id="buy-venue" value="coinbase"></div>
+        <div class="field"><label for="buy-symbol">Buy instrument</label><input id="buy-symbol" value="BTC-USD"></div>
         <div class="field"><label for="buy-fee">Buy fee rate (%)</label><input id="buy-fee" type="number" min="0" max="99.99" step="any" value="0.1"></div>
-        <div class="field"><label for="sell-venue">Sell venue</label><input id="sell-venue" placeholder="Exchange B"></div>
+        <div class="field"><label for="sell-venue">Sell venue</label><input id="sell-venue" value="kraken"></div>
+        <div class="field"><label for="sell-symbol">Sell instrument</label><input id="sell-symbol" value="XBTUSD"></div>
         <div class="field"><label for="sell-fee">Sell fee rate (%)</label><input id="sell-fee" type="number" min="0" max="99.99" step="any" value="0.1"></div>
-        <div class="field full"><label for="buy-asks">Buy venue asks — JSON [price, quantity] per level</label><textarea id="buy-asks" placeholder="[[90000, 0.01], [90010, 0.02]]"></textarea></div>
+        <div class="field full"><button id="load-books" type="button" style="margin-top:0;background:#1b2b34;color:var(--arb-blue);border:1px solid rgba(0,184,212,.25)">Fetch live public order books ↻</button></div>
+        <div class="field full"><label for="buy-asks">Buy venue asks — JSON [price, quantity] per level</label><textarea id="buy-asks" placeholder="Load public order books or paste [[price, quantity], …]"></textarea></div>
         <div class="field full"><label for="sell-bids">Sell venue bids — JSON [price, quantity] per level</label><textarea id="sell-bids" placeholder="[[90450, 0.01], [90420, 0.02]]"></textarea></div>
       </div>
       <button id="crypto-run" type="button">Calculate executable spread →</button>
@@ -125,12 +128,29 @@ $('sports-run').addEventListener('click', async () => {
   } catch(error) { showResult('sports-result',{status:'ERROR',error:error.message}); }
   finally { button.disabled = false; button.textContent = 'Calculate stake distribution →'; }
 });
+$('load-books').addEventListener('click', async () => {
+  const button = $('load-books'); button.disabled = true; button.textContent = 'Fetching order books…';
+  try {
+    const buyUrl = '/api/arbitrage?action=orderbook&venue=' + encodeURIComponent($('buy-venue').value) + '&symbol=' + encodeURIComponent($('buy-symbol').value);
+    const sellUrl = '/api/arbitrage?action=orderbook&venue=' + encodeURIComponent($('sell-venue').value) + '&symbol=' + encodeURIComponent($('sell-symbol').value);
+    const [buyResponse, sellResponse] = await Promise.all([fetch(buyUrl), fetch(sellUrl)]);
+    const [buyBook, sellBook] = await Promise.all([buyResponse.json(), sellResponse.json()]);
+    if (!buyResponse.ok) throw new Error('Buy venue: ' + (buyBook.error || 'order book unavailable'));
+    if (!sellResponse.ok) throw new Error('Sell venue: ' + (sellBook.error || 'order book unavailable'));
+    $('buy-asks').value = JSON.stringify(buyBook.asks.map(x => [x.price, x.quantity]));
+    $('sell-bids').value = JSON.stringify(sellBook.bids.map(x => [x.price, x.quantity]));
+    $('health-text').textContent = 'Public order books loaded · ' + buyBook.venue + ' / ' + sellBook.venue + ' · ' + new Date().toLocaleTimeString();
+    $('health-dot').classList.remove('warn');
+  } catch(error) {
+    $('health-text').textContent = 'Order-book fetch failed: ' + error.message;
+  } finally { button.disabled = false; button.textContent = 'Fetch live public order books ↻'; }
+});
 $('crypto-run').addEventListener('click', async () => {
   const button = $('crypto-run'); button.disabled = true; button.textContent = 'Calculating…';
   try {
     const asks = JSON.parse($('buy-asks').value), bids = JSON.parse($('sell-bids').value);
     showResult('crypto-result', await api('crypto', {
-      baseAsset:'BTC',quoteAsset:'USDT',quantity:$('crypto-qty').value ? Number($('crypto-qty').value) : undefined,
+      baseAsset:'BTC',quoteAsset:'USD',quantity:$('crypto-qty').value ? Number($('crypto-qty').value) : undefined,
       transferCost:Number($('crypto-transfer').value || 0),
       buy:{venue:$('buy-venue').value,feeRate:Number($('buy-fee').value)/100,asks},
       sell:{venue:$('sell-venue').value,feeRate:Number($('sell-fee').value)/100,bids}
