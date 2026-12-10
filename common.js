@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href:'standings.html',      icon:'▤',  label:'Standings',      section:'SPORTS' },
   { href:'squads.html',         icon:'◎',  label:'Player Edge',    section:'SPORTS' },
   { href:'events.html',         icon:'◈',  label:'Markets',        section:'INTELLIGENCE' },
+  { href:'arbitrage.html',      icon:'⇄',  label:'Arbitrage',      section:'INTELLIGENCE' },
   { href:'crypto.html',         icon:'₿',  label:'Crypto',         section:'INTELLIGENCE' },
   { href:'forex.html',          icon:'↗',  label:'Forex',          section:'INTELLIGENCE' },
   { href:'weather.html',        icon:'☁',  label:'Weather',        section:'INTELLIGENCE' },
