@@ -66,6 +66,89 @@ function normalizeSnapshot(row) {
   };
 }
 
+
+function requiredText(value, label) {
+  const result = String(value ?? '').trim();
+  if (!result) throw new Error(`${label} is required`);
+  return result;
+}
+function optionalDate(value, label) {
+  if (value == null || value === '') return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) throw new Error(`${label} must be a valid date`);
+  return date.toISOString();
+}
+function optionalNumber(value, label) {
+  if (value == null || value === '') return null;
+  const result = Number(value);
+  if (!Number.isFinite(result)) throw new Error(`${label} must be numeric or null`);
+  return result;
+}
+const safeMetadata = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+
+function normalizeHistoricalFixture(row) {
+  return {
+    sport: String(row.sport || 'football').toLowerCase(),
+    source: requiredText(row.source, 'fixture source'),
+    source_fixture_id: requiredText(row.sourceFixtureId, 'sourceFixtureId'),
+    canonical_fixture_key: row.canonicalFixtureKey || null,
+    competition_key: row.competitionKey || null, competition_name: row.competitionName || null,
+    country_code: row.countryCode || null, season: row.season == null ? null : String(row.season),
+    kickoff_at: optionalDate(row.kickoffAt, 'kickoffAt'),
+    home_team_key: row.homeTeamKey || null, home_team_name: row.homeTeamName || null,
+    away_team_key: row.awayTeamKey || null, away_team_name: row.awayTeamName || null,
+    home_score: optionalNumber(row.homeScore, 'homeScore'), away_score: optionalNumber(row.awayScore, 'awayScore'),
+    status: row.status || null, neutral_venue: row.neutralVenue == null ? null : Boolean(row.neutralVenue),
+    metadata: safeMetadata(row.metadata)
+  };
+}
+function normalizeHistoricalTeamStat(row) {
+  return {
+    sport: String(row.sport || 'football').toLowerCase(),
+    source: requiredText(row.source, 'stat source'),
+    source_fixture_id: requiredText(row.sourceFixtureId, 'sourceFixtureId'),
+    team_key: requiredText(row.teamKey, 'teamKey'), team_name: row.teamName || null,
+    stat_key: requiredText(row.statKey, 'statKey'),
+    stat_value: optionalNumber(row.statValue, 'statValue'), unit: row.unit || null,
+    metadata: safeMetadata(row.metadata)
+  };
+}
+function normalizeHistoricalPlayerStat(row) {
+  return {
+    sport: String(row.sport || 'football').toLowerCase(),
+    source: requiredText(row.source, 'stat source'),
+    source_fixture_id: requiredText(row.sourceFixtureId, 'sourceFixtureId'),
+    player_key: requiredText(row.playerKey, 'playerKey'), player_name: row.playerName || null,
+    team_key: row.teamKey || null, team_name: row.teamName || null,
+    stat_key: requiredText(row.statKey, 'statKey'),
+    stat_value: optionalNumber(row.statValue, 'statValue'), unit: row.unit || null,
+    minutes_played: optionalNumber(row.minutesPlayed, 'minutesPlayed'),
+    started: row.started == null ? null : Boolean(row.started), metadata: safeMetadata(row.metadata)
+  };
+}
+function normalizeHistoricalLineup(row) {
+  return {
+    sport: String(row.sport || 'football').toLowerCase(),
+    source: requiredText(row.source, 'lineup source'),
+    source_fixture_id: requiredText(row.sourceFixtureId, 'sourceFixtureId'),
+    team_key: requiredText(row.teamKey, 'teamKey'), player_key: requiredText(row.playerKey, 'playerKey'),
+    player_name: row.playerName || null, position: row.position || null,
+    started: row.started == null ? null : Boolean(row.started),
+    minutes_played: optionalNumber(row.minutesPlayed, 'minutesPlayed'),
+    shirt_number: row.shirtNumber == null ? null : String(row.shirtNumber),
+    metadata: safeMetadata(row.metadata)
+  };
+}
+async function recordIngestionRun(run) {
+  const base = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const response = await fetch(new URL('/rest/v1/ingestion_runs', base), {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(run)
+  });
+  if (!response.ok) throw new Error('Could not record ingestion run');
+}
+
 function normalizeOrderBook(row) {
   const venueKey = String(row.venue || '').trim().toLowerCase();
   const instrumentKey = String(row.instrument || '').trim().toUpperCase();
@@ -115,6 +198,40 @@ export default async function handler(req, res) {
     if (action === 'movement') return json(res, 200, analyzePriceMovement(body));
     if (action === 'forex') return json(res, 200, calculateForexTriangularArbitrage(body));
     if (action === 'events') return json(res, 200, calculateBinaryEventArbitrage(body));
+
+    if (action === 'historical') {
+      if (!authorized(req)) return json(res, 401, { error: 'Valid ingestion token required' });
+      if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        return json(res, 503, { error: 'Supabase persistence is not configured' });
+      }
+      const fixtures = Array.isArray(body.fixtures) ? body.fixtures : [];
+      const teamStats = Array.isArray(body.teamStats) ? body.teamStats : [];
+      const playerStats = Array.isArray(body.playerStats) ? body.playerStats : [];
+      const lineups = Array.isArray(body.lineups) ? body.lineups : [];
+      const total = fixtures.length + teamStats.length + playerStats.length + lineups.length;
+      if (!total || total > 1000 || [fixtures, teamStats, playerStats, lineups].some(rows => rows.length > 500)) {
+        return json(res, 400, { error: 'Send 1–1000 historical records, with no more than 500 records per collection' });
+      }
+      const normalizedFixtures = fixtures.map(normalizeHistoricalFixture);
+      const normalizedTeamStats = teamStats.map(normalizeHistoricalTeamStat);
+      const normalizedPlayerStats = playerStats.map(normalizeHistoricalPlayerStat);
+      const normalizedLineups = lineups.map(normalizeHistoricalLineup);
+      const results = {};
+      if (normalizedFixtures.length) results.fixtures = await supabaseUpsert('historical_fixtures', normalizedFixtures, 'source,source_fixture_id');
+      if (normalizedTeamStats.length) results.teamStats = await supabaseUpsert('historical_team_stats', normalizedTeamStats, 'source,source_fixture_id,team_key,stat_key');
+      if (normalizedPlayerStats.length) results.playerStats = await supabaseUpsert('historical_player_stats', normalizedPlayerStats, 'source,source_fixture_id,player_key,stat_key');
+      if (normalizedLineups.length) results.lineups = await supabaseUpsert('historical_lineups', normalizedLineups, 'source,source_fixture_id,team_key,player_key');
+      const written = Object.values(results).reduce((sum, result) => sum + (result.count || 0), 0);
+      await recordIngestionRun({
+        source: String(body.source || 'mixed').slice(0, 120),
+        dataset: String(body.dataset || 'historical_import').slice(0, 120),
+        sport: String(body.sport || 'multi-sport').slice(0, 40),
+        status: 'completed', finished_at: new Date().toISOString(),
+        records_received: total, records_written: written, error_count: 0,
+        metadata: { collections: Object.keys(results) }
+      });
+      return json(res, 201, { persisted: true, received: total, written, collections: results });
+    }
     if (action === 'snapshots' || action === 'orderbooks') {
       if (!authorized(req)) return json(res, 401, { error: 'Valid ingestion token required' });
       const field = action === 'snapshots' ? 'snapshots' : 'orderbooks';
@@ -126,7 +243,7 @@ export default async function handler(req, res) {
       const result = action === 'snapshots' ? await persistSnapshots(rows) : await persistOrderBooks(rows);
       return json(res, result.persisted ? 201 : 503, result);
     }
-    return json(res, 400, { error: 'Unknown action', supported: ['sportsbook', 'crypto', 'forex', 'events', 'movement', 'snapshots', 'orderbooks'] });
+    return json(res, 400, { error: 'Unknown action', supported: ['sportsbook', 'crypto', 'forex', 'events', 'movement', 'snapshots', 'orderbooks', 'historical'] });
   } catch (error) {
     return json(res, 400, { error: error.message || 'Invalid request' });
   }
