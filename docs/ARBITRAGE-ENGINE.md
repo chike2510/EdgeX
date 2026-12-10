@@ -77,6 +77,13 @@ Accepts `observations: [{price,timestamp}]`, `priceType` (set to `decimal_odds` 
 
 Requires `Authorization: Bearer $EDGEX_INGEST_TOKEN` (or `X-EdgeX-Ingest-Token`) and Supabase configuration. Batch size is 1–500. Each snapshot needs `source`, `sourceEventId`, `marketKey`, `outcomeKey` and positive `price`. Optional fields: `domain`, `priceType`, `currency`, `observedAt`, `eventStartAt`, `metadata`.
 
+### Ingest historical multi-sport records
+`POST /api/arbitrage?action=historical`
+
+Requires the ingestion token and Supabase configuration. Accepts up to 1,000 records total (maximum 500 per collection) in `fixtures`, `teamStats`, `playerStats` and `lineups`. Every record is source-attributed and upserted using provider identifiers. Missing numeric statistics remain `null`; they are never converted to zero. Sport is an extensible string (for example `football`, `basketball`, `tennis`).
+
+Fixture fields include `source`, `sourceFixtureId`, `sport`, `competitionKey`, `season`, `kickoffAt`, home/away team keys and names, scores and metadata. Team/player statistics use `sourceFixtureId`, entity keys, `statKey`, nullable `statValue`, unit and metadata. Player records may also include minutes and started status. The warehouse includes a `data_sources` registry for attribution and license review and `ingestion_runs` for batch history.
+
 ### Persist order-book snapshots
 `POST /api/arbitrage?action=orderbooks`
 
@@ -103,4 +110,4 @@ Without Supabase configured, calculations still work; snapshot ingestion returns
 - No bet/trade execution, account login, custody or wallet signing is implemented.
 - Check historical-source licensing before importing data or using it for model training or commercial purposes.
 
-Next implementation stages: provider adapters and scheduled collectors; event/instrument identity resolution; persistent order-book snapshots; arbitrage scanning; portfolio ledger and execution reconciliation; then a live coverage dashboard.
+Next implementation stages: source-specific CSV/JSON importers and scheduled collectors; event/instrument identity resolution; persistent order-book snapshots; arbitrage scanning; portfolio ledger and execution reconciliation; then a live coverage dashboard.
