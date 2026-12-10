@@ -53,7 +53,7 @@ export function calculateSportsbookArbitrage(input = {}) {
   const minPayout = Math.min(...stakes.map(item => item.netPayout));
   const maxPayout = Math.max(...stakes.map(item => item.netPayout));
   const limitViolations = stakes.filter(item => item.stake < item.minStake - 1e-9 || item.stake > item.maxStake + 1e-9);
-  const withinBudget = totalStake <= budget + 10 ** -decimals;
+  const withinBudget = totalStake <= budget + 1e-9;
   const valid = inverseSum < 1 && limitViolations.length === 0 && withinBudget && minPayout > totalStake;
   return {
     type: 'sportsbook', status: valid ? 'NET_POSITIVE' : 'NO_ARBITRAGE',
@@ -121,13 +121,13 @@ export function calculateCryptoArbitrage(input = {}) {
   const totalCost = buy.notional + buyFee;
   const netProfit = netProceeds - totalCost;
   return {
-    type: 'crypto', status: fullyFilled && netProfit > 0 ? 'NET_POSITIVE' : 'NO_ARBITRAGE',
+    type: 'crypto', status: !fullyFilled ? 'INSUFFICIENT_LIQUIDITY' : netProfit > 0 ? 'NET_POSITIVE' : 'NO_ARBITRAGE',
     baseAsset: input.baseAsset || null, quoteAsset: input.quoteAsset || null,
     buyVenue: input.buy?.venue || null, sellVenue: input.sell?.venue || null,
     requestedQuantity: quantity, filledQuantity: Math.min(buy.filled, sell.filled), fullyFilled,
     buy: { notional: buy.notional, averagePrice: buy.averagePrice, fee: buyFee, fills: buy.fills },
     sell: { notional: sell.notional, averagePrice: sell.averagePrice, fee: sellFee, fills: sell.fills },
-    transferCost, totalCost, netProceeds, netProfit, netRoi: totalCost > 0 ? netProfit / totalCost : 0,
+    transferCost, totalCost: fullyFilled ? totalCost : null, netProceeds: fullyFilled ? netProceeds : null,\n    netProfit: fullyFilled ? netProfit : null, netRoi: fullyFilled && totalCost > 0 ? netProfit / totalCost : null,
     warnings: [
       'Assumes both legs can execute independently using pre-funded balances at both venues.',
       'Network, withdrawal, borrowing, funding, latency and failed-leg risks need separate modelling.',
