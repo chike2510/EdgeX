@@ -57,6 +57,16 @@ Provide `buy.asks` and `sell.bids` as arrays of `[price, quantity]` or `{price, 
 
 Consumes order-book depth and calculates volume-weighted execution prices. Assumes pre-funded balances at both venues. Network, withdrawal, funding, latency and failed-leg risks require additional modelling.
 
+### Triangular Forex arbitrage
+`POST /api/arbitrage?action=forex`
+
+Send `startCurrency`, `startAmount` and exactly three connected currency-pair quotes. Each leg contains `base`, `quote`, executable `bid`, `ask`, optional `feeRate` and `fixedFee`. The engine applies bid when selling base and ask when buying base, then checks whether the three conversions close back to the starting currency. Mid/reference rates are not executable quotes.
+
+### Binary event-market arbitrage
+`POST /api/arbitrage?action=events`
+
+Send `quantity`, `yesAsk`, `noAsk`, optional fee rates/fixed fees, and `contractMatchConfirmed: true`. The engine only reports a guaranteed payout when the caller explicitly confirms that YES and NO contracts have identical event definitions, resolution source, deadline and settlement terms. This flag is an operator attestation, not an automatic contract-matching result.
+
 ### Price movement
 `POST /api/arbitrage?action=movement`
 
@@ -86,7 +96,7 @@ Without Supabase configured, calculations still work; snapshot ingestion returns
 
 ## Current boundaries and next steps
 
-- This foundation performs calculations on supplied sportsbook quotes; a 20+ bookmaker feed is not connected yet. Public read-only order books are available for Binance, Coinbase Exchange and Kraken.
+- This foundation performs calculations on supplied sportsbook quotes, crypto order books, executable FX bid/ask legs and confirmed binary event contracts; a 20+ bookmaker feed is not connected yet. Public read-only order books are available for Binance, Coinbase Exchange and Kraken.
 - Public order-book reads are implemented for three crypto exchanges, but scheduled collection and automatic historical backfill are not yet implemented. Historical sports, forex and event datasets still need source-specific importers.
 - Never interpret a missing statistic as zero.
 - Never call a discrepancy executable until quote freshness, event/market identity, stake limits, depth, fees and settlement rules have been validated.
