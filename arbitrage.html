@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arbitrage Intelligence — EdgeX</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="edgex-v2.css">
+<style>
+:root{--arb-bg:#080b0f;--arb-surface:#0d1117;--arb-surface2:#141a22;--arb-border:rgba(255,255,255,.08);--arb-green:#00f5a0;--arb-blue:#00b8d4;--arb-red:#ff5968;--arb-text:#e8edf3;--arb-muted:#718092;--arb-mono:'DM Mono',monospace;--arb-head:'Syne',sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--arb-bg);color:var(--arb-text);font-family:var(--arb-mono);min-height:100vh}
+.arb-nav{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--arb-border);background:rgba(8,11,15,.94);position:sticky;top:0;z-index:10;backdrop-filter:blur(16px)}
+.arb-brand{font:800 17px var(--arb-head);color:var(--arb-text);text-decoration:none}.arb-brand span{color:var(--arb-green)}
+.arb-back{color:var(--arb-muted);text-decoration:none;font-size:11px;border:1px solid var(--arb-border);border-radius:7px;padding:8px 11px}
+.arb-page{max-width:1120px;margin:0 auto;padding:28px 16px 80px}
+.eyebrow{color:var(--arb-green);font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+h1{font:800 clamp(26px,5vw,40px)/1.08 var(--arb-head);letter-spacing:-.04em;margin:10px 0}
+.lead{color:var(--arb-muted);font-size:12px;line-height:1.8;max-width:720px}
+.status{display:flex;align-items:center;gap:8px;border:1px solid var(--arb-border);border-radius:8px;padding:10px 12px;margin:20px 0 24px;color:var(--arb-muted);font-size:10px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--arb-green)}.dot.warn{background:#f5b942}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.card{background:var(--arb-surface);border:1px solid var(--arb-border);border-radius:13px;padding:18px;min-width:0}
+.card h2{font:700 17px var(--arb-head);margin:0 0 5px}.sub{color:var(--arb-muted);font-size:10px;line-height:1.7;margin:0 0 16px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:9px;color:var(--arb-muted);letter-spacing:.07em;text-transform:uppercase}
+input,textarea{width:100%;background:#080c11;border:1px solid var(--arb-border);border-radius:7px;color:var(--arb-text);padding:10px;font:11px var(--arb-mono);outline:none}
+input:focus,textarea:focus{border-color:var(--arb-green)}textarea{min-height:90px;resize:vertical;line-height:1.6}
+.outcome{display:grid;grid-template-columns:1fr 1fr 88px;gap:8px;padding:10px 0;border-top:1px solid var(--arb-border)}
+.outcome:first-of-type{border-top:0}.outcome .field{min-width:0}
+button{border:0;border-radius:7px;padding:11px 14px;background:var(--arb-green);color:#04110b;font:700 10px var(--arb-mono);cursor:pointer;margin-top:14px}
+button:disabled{opacity:.5;cursor:wait}
+.result{display:none;margin-top:14px;background:#080c11;border:1px solid var(--arb-border);border-radius:9px;padding:13px}
+.result.show{display:block}.result pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8c7d5;font:10px/1.7 var(--arb-mono);margin:0}
+.result-title{font-size:10px;font-weight:700;margin-bottom:9px;color:var(--arb-green)}
+.note{font-size:9px;color:var(--arb-muted);line-height:1.7;margin-top:14px}
+.wide{grid-column:1/-1}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.arb-page{padding:22px 12px 60px}.card{padding:14px}}
+@media(max-width:400px){.outcome{grid-template-columns:1fr 1fr}.outcome .field:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="arb-nav"><a class="arb-brand" href="index.html">Edge<span>X</span></a><a class="arb-back" href="index.html">← Back to EdgeX</a></header>
+<main class="arb-page">
+  <div class="eyebrow">Quant & Arbitrage Intelligence · Foundation</div>
+  <h1>Find the price.<br><span style="color:var(--arb-green)">Measure the edge.</span></h1>
+  <p class="lead">Calculate sportsbook stake distributions and depth-adjusted crypto spreads. This workspace currently evaluates quotes you provide; live bookmaker and exchange scanning is a subsequent connector milestone.</p>
+  <div class="status"><span class="dot warn" id="health-dot"></span><span id="health-text">Checking arbitrage engine…</span></div>
+  <div class="grid">
+    <section class="card">
+      <h2>Sportsbook arbitrage</h2>
+      <p class="sub">Enter every mutually exclusive outcome and the best currently available decimal odds. Stakes are equalized to maximize the worst-case payout.</p>
+      <div class="field"><label for="sports-budget">Total budget</label><input id="sports-budget" type="number" min="0.01" step="0.01" value="100000"></div>
+      <div style="height:12px"></div>
+      <div class="outcome">
+        <div class="field"><label>Outcome</label><input id="s-name-1" value="Home win"></div>
+        <div class="field"><label>Bookmaker</label><input id="s-book-1" placeholder="Bookmaker A"></div>
+        <div class="field"><label>Odds</label><input id="s-odds-1" type="number" min="1.01" step="0.01" placeholder="2.20"></div>
+      </div>
+      <div class="outcome">
+        <div class="field"><label>Outcome</label><input id="s-name-2" value="Draw"></div>
+        <div class="field"><label>Bookmaker</label><input id="s-book-2" placeholder="Bookmaker B"></div>
+        <div class="field"><label>Odds</label><input id="s-odds-2" type="number" min="1.01" step="0.01" placeholder="3.60"></div>
+      </div>
+      <div class="outcome">
+        <div class="field"><label>Outcome</label><input id="s-name-3" value="Away win"></div>
+        <div class="field"><label>Bookmaker</label><input id="s-book-3" placeholder="Bookmaker C"></div>
+        <div class="field"><label>Odds</label><input id="s-odds-3" type="number" min="1.01" step="0.01" placeholder="4.00"></div>
+      </div>
+      <button id="sports-run" type="button">Calculate stake distribution →</button>
+      <div class="result" id="sports-result"><div class="result-title">CALCULATION</div><pre></pre></div>
+      <p class="note">A positive calculation is not a guarantee of execution. Verify event identity, market rules, stake limits, odds freshness and settlement conditions at each bookmaker.</p>
+    </section>
+    <section class="card">
+      <h2>Crypto cross-exchange arbitrage</h2>
+      <p class="sub">Supply order-book asks at the buy venue and bids at the sell venue. The engine consumes depth and applies both trading fees.</p>
+      <div class="fields">
+        <div class="field"><label for="crypto-qty">Base quantity</label><input id="crypto-qty" type="number" min="0" step="any" placeholder="0.02"></div>
+        <div class="field"><label for="crypto-transfer">Other costs (quote currency)</label><input id="crypto-transfer" type="number" min="0" step="any" value="0"></div>
+        <div class="field"><label for="buy-venue">Buy venue</label><input id="buy-venue" placeholder="Exchange A"></div>
+        <div class="field"><label for="buy-fee">Buy fee rate (%)</label><input id="buy-fee" type="number" min="0" max="99.99" step="any" value="0.1"></div>
+        <div class="field"><label for="sell-venue">Sell venue</label><input id="sell-venue" placeholder="Exchange B"></div>
+        <div class="field"><label for="sell-fee">Sell fee rate (%)</label><input id="sell-fee" type="number" min="0" max="99.99" step="any" value="0.1"></div>
+        <div class="field full"><label for="buy-asks">Buy venue asks — JSON [price, quantity] per level</label><textarea id="buy-asks" placeholder="[[90000, 0.01], [90010, 0.02]]"></textarea></div>
+        <div class="field full"><label for="sell-bids">Sell venue bids — JSON [price, quantity] per level</label><textarea id="sell-bids" placeholder="[[90450, 0.01], [90420, 0.02]]"></textarea></div>
+      </div>
+      <button id="crypto-run" type="button">Calculate executable spread →</button>
+      <div class="result" id="crypto-result"><div class="result-title">CALCULATION</div><pre></pre></div>
+      <p class="note">Assumes pre-funded balances at both venues. This is a quote-based estimate, not an order-placement system. Fees, slippage, network costs and failed-leg exposure can change the result.</p>
+    </section>
+    <section class="card wide">
+      <h2>What is connected today</h2>
+      <p class="sub">The calculation API is active independently of external data subscriptions. Provider connectors, persistent snapshots and automated scanners will be added in subsequent milestones.</p>
+      <div class="fields">
+        <div class="field"><label>Calculation engine</label><input value="Sportsbook · Crypto order book · Price movement" readonly></div>
+        <div class="field"><label>Live scanner coverage</label><input value="Not connected yet" readonly></div>
+        <div class="field"><label>Persistent history</label><input id="persistence-state" value="Checking configuration…" readonly></div>
+        <div class="field"><label>Automated execution</label><input value="Disabled by design" readonly></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function api(action, payload) {
+  const response = await fetch('/api/arbitrage?action=' + encodeURIComponent(action), {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+function showResult(id, data) {
+  const box = $(id); box.classList.add('show');
+  box.querySelector('pre').textContent = JSON.stringify(data, null, 2);
+  box.querySelector('.result-title').textContent = data.status || 'RESULT';
+}
+$('sports-run').addEventListener('click', async () => {
+  const button = $('sports-run'); button.disabled = true; button.textContent = 'Calculating…';
+  try {
+    const outcomes = [1,2,3].map(i => ({
+      name: $('s-name-'+i).value.trim(), bookmaker: $('s-book-'+i).value.trim(),
+      odds: Number($('s-odds-'+i).value)
+    }));
+    showResult('sports-result', await api('sportsbook', {budget:Number($('sports-budget').value),currency:'NGN',outcomes}));
+  } catch(error) { showResult('sports-result',{status:'ERROR',error:error.message}); }
+  finally { button.disabled = false; button.textContent = 'Calculate stake distribution →'; }
+});
+$('crypto-run').addEventListener('click', async () => {
+  const button = $('crypto-run'); button.disabled = true; button.textContent = 'Calculating…';
+  try {
+    const asks = JSON.parse($('buy-asks').value), bids = JSON.parse($('sell-bids').value);
+    showResult('crypto-result', await api('crypto', {
+      baseAsset:'BTC',quoteAsset:'USDT',quantity:$('crypto-qty').value ? Number($('crypto-qty').value) : undefined,
+      transferCost:Number($('crypto-transfer').value || 0),
+      buy:{venue:$('buy-venue').value,feeRate:Number($('buy-fee').value)/100,asks},
+      sell:{venue:$('sell-venue').value,feeRate:Number($('sell-fee').value)/100,bids}
+    }));
+  } catch(error) { showResult('crypto-result',{status:'ERROR',error:error.message}); }
+  finally { button.disabled = false; button.textContent = 'Calculate executable spread →'; }
+});
+(async () => {
+  try {
+    const response = await fetch('/api/arbitrage');
+    const health = await response.json();
+    $('health-dot').classList.toggle('warn', !response.ok);
+    $('health-text').textContent = response.ok ? 'Calculation engine online · quote ingestion ' + (health.ingestConfigured ? 'configured' : 'not configured') : 'Engine health check failed';
+    $('persistence-state').value = health.persistenceConfigured ? 'Supabase configured' : 'Not configured — calculations remain available';
+  } catch(error) {
+    $('health-text').textContent = 'Could not reach the arbitrage API';
+    $('persistence-state').value = 'Unavailable';
+  }
+})();
+</script>
+</body>
+</html>
