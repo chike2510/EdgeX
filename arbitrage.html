@@ -148,7 +148,8 @@ $('load-books').addEventListener('click', async () => {
 $('crypto-run').addEventListener('click', async () => {
   const button = $('crypto-run'); button.disabled = true; button.textContent = 'Calculating…';
   try {
-    if (!$('buy-fee').value.trim() || !$('sell-fee').value.trim()) throw new Error('Enter the actual taker fee for both exchange accounts');\n    const asks = JSON.parse($('buy-asks').value), bids = JSON.parse($('sell-bids').value);
+    if (!$('buy-fee').value.trim() || !$('sell-fee').value.trim()) throw new Error('Enter the actual taker fee for both exchange accounts');
+    const asks = JSON.parse($('buy-asks').value), bids = JSON.parse($('sell-bids').value);
     showResult('crypto-result', await api('crypto', {
       baseAsset:'BTC',quoteAsset:'USD',quantity:$('crypto-qty').value ? Number($('crypto-qty').value) : undefined,
       transferCost:Number($('crypto-transfer').value || 0),
