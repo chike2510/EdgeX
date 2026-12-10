@@ -82,6 +82,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-EdgeX-Ingest-Token');
+  if (req.method === 'GET') res.setHeader('Cache-Control', 's-maxage=2, stale-while-revalidate=2');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   const action = String(req.query?.action || readBody(req).action || 'health').toLowerCase();
