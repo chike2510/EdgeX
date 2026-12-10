@@ -77,6 +77,13 @@ Accepts `observations: [{price,timestamp}]`, `priceType` (set to `decimal_odds` 
 
 Requires `Authorization: Bearer $EDGEX_INGEST_TOKEN` (or `X-EdgeX-Ingest-Token`) and Supabase configuration. Batch size is 1–500. Each snapshot needs `source`, `sourceEventId`, `marketKey`, `outcomeKey` and positive `price`. Optional fields: `domain`, `priceType`, `currency`, `observedAt`, `eventStartAt`, `metadata`.
 
+### Capital, execution and realized-return ledger
+`POST /api/arbitrage?action=portfolio`
+
+Requires the ingestion token and Supabase configuration. Send `kind` as one of `accounts`, `allocations`, `ledger`, `executions` or `settlements`, plus 1–500 `records`. Records are upserted using venue/account identity or an idempotency key so a retried ingestion does not duplicate ledger events. The account and allocation records are separate operations: create/update the capital account first, then use its returned UUID as `accountId` for allocations and ledger entries.
+
+Execution records preserve requested vs filled quantities, average execution price, fees and status. Settlement records preserve gross P&L, fees and net P&L. Ledger amounts are signed and must be reconciled against actual venue statements. This is a record-ingestion interface, not an exchange/betting account connection.
+
 ### Ingest historical multi-sport records
 `POST /api/arbitrage?action=historical`
 
@@ -92,7 +99,7 @@ Uses the same ingestion token and Supabase configuration as price observations. 
 ## Supabase setup
 
 1. Create a Supabase project.
-2. Run `supabase/migrations/001_edgex_arbitrage.sql` in its SQL editor.
+2. Run `supabase/migrations/001_edgex_arbitrage.sql`, then `002_historical_warehouse.sql`, then `003_capital_ledger.sql` in its SQL editor.
 3. Set server-side Vercel environment variables:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
