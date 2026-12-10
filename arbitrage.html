@@ -90,6 +90,34 @@ button:disabled{opacity:.5;cursor:wait}
       <div class="result" id="crypto-result"><div class="result-title">CALCULATION</div><pre></pre></div>
       <p class="note">Assumes pre-funded balances at both venues. This is a quote-based estimate, not an order-placement system. Fees, slippage, network costs and failed-leg exposure can change the result.</p>
     </section>
+    <section class="card">
+      <h2>Forex triangular arbitrage</h2>
+      <p class="sub">Enter three connected executable bid/ask quotes. The engine converts through all three legs and checks whether the cycle returns to the starting currency.</p>
+      <div class="fields">
+        <div class="field"><label for="fx-currency">Start currency</label><input id="fx-currency" value="USD"></div>
+        <div class="field"><label for="fx-amount">Starting amount</label><input id="fx-amount" type="number" min="0.01" step="any" value="1000"></div>
+        <div class="field full"><label for="fx-legs">Three FX legs — JSON</label><textarea id="fx-legs" placeholder='[{"base":"EUR","quote":"USD","bid":1.08,"ask":1.081},{"base":"GBP","quote":"EUR","bid":1.17,"ask":1.171},{"base":"GBP","quote":"USD","bid":1.265,"ask":1.266}]'></textarea></div>
+      </div>
+      <button id="fx-run" type="button">Calculate FX cycle →</button>
+      <div class="result" id="fx-result"><div class="result-title">CALCULATION</div><pre></pre></div>
+      <p class="note">Use broker bid/ask quotes and executable size. Daily reference rates and mid-prices cannot establish executable triangular arbitrage.</p>
+    </section>
+    <section class="card">
+      <h2>Binary event-market arbitrage</h2>
+      <p class="sub">Evaluate buying YES and NO contracts as a complementary pair. The engine will not claim a guaranteed payout until you confirm the contracts have identical settlement terms.</p>
+      <div class="fields">
+        <div class="field"><label for="event-qty">Contract quantity</label><input id="event-qty" type="number" min="0.01" step="any" value="100"></div>
+        <div class="field"><label for="event-payout">Payout per contract</label><input id="event-payout" type="number" min="0.01" step="any" value="1"></div>
+        <div class="field"><label for="event-yes">YES ask</label><input id="event-yes" type="number" min="0.001" step="any" placeholder="0.43"></div>
+        <div class="field"><label for="event-no">NO ask</label><input id="event-no" type="number" min="0.001" step="any" placeholder="0.54"></div>
+        <div class="field"><label for="event-yes-fee">YES fee (%)</label><input id="event-yes-fee" type="number" min="0" step="any" value="0"></div>
+        <div class="field"><label for="event-no-fee">NO fee (%)</label><input id="event-no-fee" type="number" min="0" step="any" value="0"></div>
+        <div class="field full"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;color:var(--arb-text)"><input id="event-match" type="checkbox" style="width:auto"> I verified identical event definitions, resolution source, deadline and settlement rules.</label></div>
+      </div>
+      <button id="event-run" type="button">Calculate binary event spread →</button>
+      <div class="result" id="event-result"><div class="result-title">CALCULATION</div><pre></pre></div>
+      <p class="note">The confirmation is your attestation, not an automatic contract match. Different resolution wording or settlement dates invalidate the hedge.</p>
+    </section>
     <section class="card wide">
       <h2>What is connected today</h2>
       <p class="sub">The calculation API is active independently of external data subscriptions. Provider connectors, persistent snapshots and automated scanners will be added in subsequent milestones.</p>
@@ -158,6 +186,28 @@ $('crypto-run').addEventListener('click', async () => {
     }));
   } catch(error) { showResult('crypto-result',{status:'ERROR',error:error.message}); }
   finally { button.disabled = false; button.textContent = 'Calculate executable spread →'; }
+});
+$('fx-run').addEventListener('click', async () => {
+  const button = $('fx-run'); button.disabled = true; button.textContent = 'Calculating…';
+  try {
+    showResult('fx-result', await api('forex', {
+      startCurrency:$('fx-currency').value.trim(), startAmount:Number($('fx-amount').value),
+      legs:JSON.parse($('fx-legs').value)
+    }));
+  } catch(error) { showResult('fx-result',{status:'ERROR',error:error.message}); }
+  finally { button.disabled = false; button.textContent = 'Calculate FX cycle →'; }
+});
+$('event-run').addEventListener('click', async () => {
+  const button = $('event-run'); button.disabled = true; button.textContent = 'Calculating…';
+  try {
+    showResult('event-result', await api('events', {
+      quantity:Number($('event-qty').value), payoutPerContract:Number($('event-payout').value),
+      yesAsk:Number($('event-yes').value), noAsk:Number($('event-no').value),
+      yesFeeRate:Number($('event-yes-fee').value)/100, noFeeRate:Number($('event-no-fee').value)/100,
+      contractMatchConfirmed:$('event-match').checked
+    }));
+  } catch(error) { showResult('event-result',{status:'ERROR',error:error.message}); }
+  finally { button.disabled = false; button.textContent = 'Calculate binary event spread →'; }
 });
 (async () => {
   try {
