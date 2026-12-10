@@ -127,7 +127,8 @@ export function calculateCryptoArbitrage(input = {}) {
     requestedQuantity: quantity, filledQuantity: Math.min(buy.filled, sell.filled), fullyFilled,
     buy: { notional: buy.notional, averagePrice: buy.averagePrice, fee: buyFee, fills: buy.fills },
     sell: { notional: sell.notional, averagePrice: sell.averagePrice, fee: sellFee, fills: sell.fills },
-    transferCost, totalCost: fullyFilled ? totalCost : null, netProceeds: fullyFilled ? netProceeds : null,\n    netProfit: fullyFilled ? netProfit : null, netRoi: fullyFilled && totalCost > 0 ? netProfit / totalCost : null,
+    transferCost, totalCost: fullyFilled ? totalCost : null, netProceeds: fullyFilled ? netProceeds : null,
+    netProfit: fullyFilled ? netProfit : null, netRoi: fullyFilled && totalCost > 0 ? netProfit / totalCost : null,
     warnings: [
       'Assumes both legs can execute independently using pre-funded balances at both venues.',
       'Network, withdrawal, borrowing, funding, latency and failed-leg risks need separate modelling.',
