@@ -181,7 +181,7 @@ function normalizePortfolioRecord(kind, row) {
     idempotency_key: requiredText(row.idempotencyKey, 'idempotencyKey'),
     account_id: requiredText(row.accountId, 'accountId'),
     entry_type: requiredText(row.entryType, 'entryType'),
-    amount: optionalNumber(row.amount, 'amount'),
+    amount: requiredNumber(row.amount, 'amount'),
     balance_after: optionalNumber(row.balanceAfter, 'balanceAfter'),
     currency: requiredText(row.currency, 'currency').toUpperCase(),
     opportunity_id: row.opportunityId || null, execution_id: row.executionId || null,
