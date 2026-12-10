@@ -1,10 +1,10 @@
 -- EdgeX capital allocation and realized-return ledger.
 alter table public.executions add column if not exists idempotency_key text;
 create unique index if not exists executions_idempotency_key_idx
-  on public.executions(idempotency_key) where idempotency_key is not null;
+  on public.executions(idempotency_key);
 alter table public.settlements add column if not exists idempotency_key text;
 create unique index if not exists settlements_idempotency_key_idx
-  on public.settlements(idempotency_key) where idempotency_key is not null;
+  on public.settlements(idempotency_key);
 
 create table if not exists public.capital_allocations (
   id uuid primary key default gen_random_uuid(),
