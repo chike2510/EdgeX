@@ -1,4 +1,5 @@
 import ai from '../server/api/ai.js';
+import arbitrage from '../server/api/arbitrage.js';
 import bayse from '../server/api/bayse.js';
 import edgeAnalysis from '../server/api/edge-analysis.js';
 import edgeCrypto from '../server/api/edge-crypto.js';
@@ -21,6 +22,7 @@ import weather from '../server/api/weather.js';
 
 const handlers = {
   ai,
+  arbitrage,
   bayse,
   'edge-analysis': edgeAnalysis,
   'edge-crypto': edgeCrypto,
