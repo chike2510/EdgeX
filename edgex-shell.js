@@ -8,12 +8,13 @@
     { href: 'basketball.html', label: 'Basketball', icon: 'basketball' },
     { href: 'squads.html', label: 'Player Edge', icon: 'target' },
     { href: 'events.html', label: 'Markets', icon: 'diamond' },
+    { href: 'arbitrage.html', label: 'Arbitrage', icon: 'arbitrage' },
     { href: 'crypto.html', label: 'Crypto', icon: 'coin' },
     { href: 'forex.html', label: 'Forex', icon: 'trend' },
     { href: 'weather.html', label: 'Weather', icon: 'cloud' },
     { href: 'profile.html', label: 'Profile', icon: 'user' },
   ];
-  const titleMap = { home: 'Overview', football: 'Football', basketball: 'Basketball', squads: 'Player Edge', events: 'Markets', crypto: 'Crypto', forex: 'Forex', weather: 'Weather', profile: 'Profile' };
+  const titleMap = { home: 'Overview', football: 'Football', basketball: 'Basketball', squads: 'Player Edge', events: 'Markets', arbitrage: 'Arbitrage', crypto: 'Crypto', forex: 'Forex', weather: 'Weather', profile: 'Profile' };
   const logoMark = '<svg class="edgex-logo-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 8 7 8-7M4 19l8-7 8 7"/><circle cx="12" cy="12" r="2.7"/></svg>';
   const brand = () => `<span class="edgex-logo-lockup">${logoMark}<span class="edgex-logo-word">EDGE<span>X</span></span></span>`;
   const icons = {
@@ -26,6 +27,7 @@
     basketball: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M4 12h16M12 3.5c3 2.5 3 14.5 0 17M7 5.5c2.5 1.5 7.5 1.5 10 0M7 18.5c2.5-1.5 7.5-1.5 10 0"/></svg>',
     target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5"/></svg>',
     diamond: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8 8-8 8-8-8 8-8Z"/><path d="m12 8 4 4-4 4-4-4 4-4Z"/></svg>',
+    arbitrage: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4"/></svg>',
     coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 6v12M9 8h3.5a2 2 0 1 1 0 4H9m0 0h4a2 2 0 1 1 0 4H9"/></svg>',
     trend: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17 10 12l3 3 6-7"/><path d="M14 8h5v5"/></svg>',
     cloud: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>',
