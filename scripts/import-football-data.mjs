@@ -12,6 +12,7 @@
  * current terms before commercial use, redistribution or model-training use.
  */
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
 export const LEAGUES = {
   E0: { name: 'Premier League', country: 'GB-ENG' },
@@ -231,4 +232,6 @@ async function main() {
   }
   console.log(JSON.stringify({ mode: args.write ? 'write' : 'dry_run', source: SOURCE, summary }));
 }
-main().catch(error => { console.error(`EdgeX import failed: ${error.message}`); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(error => { console.error(`EdgeX import failed: ${error.message}`); process.exitCode = 1; });
+}
