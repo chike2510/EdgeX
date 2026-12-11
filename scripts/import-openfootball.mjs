@@ -12,6 +12,7 @@
  * Coverage is season/league-specific; missing files are reported, never inferred.
  */
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
 export const SOURCE = 'openfootball/football.json';
 export const BASE = 'https://raw.githubusercontent.com/openfootball/football.json/master';
@@ -167,4 +168,6 @@ async function main() {
   }
   console.log(JSON.stringify({ source: SOURCE, mode: args.write ? 'write' : 'dry_run', summary }));
 }
-main().catch(error => { console.error(`OpenFootball import failed: ${error.message}`); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(error => { console.error(`OpenFootball import failed: ${error.message}`); process.exitCode = 1; });
+}
