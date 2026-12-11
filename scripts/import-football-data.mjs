@@ -6,7 +6,7 @@
  * Usage:
  *   node scripts/import-football-data.mjs --league E0 --season 2526
  *   node scripts/import-football-data.mjs --all-leagues --from 2000 --to 2025
- *   Add --write to persist. Without it, the importer is a dry run.
+ *   This source is restricted to the provider's stated private/academic purposes. Do not use for commercial EdgeX ingestion or AI training. Add --write --allow-restricted-source only for a use independently confirmed to be permitted. Without --write, the importer is a dry run.
  *
  * The upstream CSVs are not treated as openly licensed. Review the provider's
  * current terms before commercial use, redistribution or model-training use.
@@ -186,7 +186,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
       const key = argv[i].slice(2);
-      if (['write', 'all-leagues'].includes(key)) args[key] = true;
+      if (['write', 'all-leagues', 'allow-restricted-source'].includes(key)) args[key] = true;
       else args[key] = argv[++i];
     }
   }
@@ -209,6 +209,7 @@ async function main() {
   const seasons = args.season ? [String(args.season)] : seasonCodes(args.from || '2020', args.to || '2025');
   const apiUrl = process.env.EDGEX_API_URL;
   const token = process.env.EDGEX_INGEST_TOKEN;
+  if (args.write && !args['allow-restricted-source']) throw new Error('Restricted source: pass --allow-restricted-source only for a use permitted by the provider policy. This source is not approved for EdgeX commercial use or AI training.');
   if (args.write && (!apiUrl || !token)) throw new Error('--write requires EDGEX_API_URL and EDGEX_INGEST_TOKEN');
   if (leagues.some(code => !LEAGUES[code])) throw new Error(`Unknown league. Choose: ${Object.keys(LEAGUES).join(', ')}`);
   const summary = [];
